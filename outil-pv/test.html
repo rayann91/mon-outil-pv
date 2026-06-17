@@ -1,0 +1,1357 @@
+oula l'edit ne marche plus du tout, j'ai remius comme avant je te repasse mon code actuel, et dis moi comment corriger ça : <!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Carte - Pré‑étude photovoltaïque</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+}
+
+#map {
+  width: 100%;
+  height: 100vh;
+}
+
+.header {
+  position: absolute;
+  top: 10px;
+  left: 50%;                /* ✅ centre horizontal */
+  transform: translateX(-50%); /* ✅ corrige le décalage */
+
+  z-index: 1000;
+  background: #FECB00;
+  padding: 14px 22px;
+  border-radius: 8px;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.label-surface {
+  background: white;
+  border: 1px solid black;
+  padding: 2px 6px;
+  font-size: 12px;
+  text-align: center;
+}
+
+#instructionBox {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+
+  background: rgba(0,0,0,0.7);
+  color: white;
+
+  padding: 12px 20px;
+  border-radius: 8px;
+
+  font-size: 16px;
+  font-weight: bold;
+
+  text-align: center;
+}
+
+
+.surface-label {
+  color: white;
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+  white-space: nowrap; /* ✅ empêche retour ligne */
+  text-shadow: 0 0 3px black;
+}
+
+.leaflet-draw-toolbar,
+.leaflet-draw-actions {
+  display: none !important;
+}
+
+
+
+.search-box {
+  position: absolute;
+  top: 80px;          /* descendu */
+  left: 15px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+}
+
+.search-box input {
+  padding: 10px;
+  border: none;
+  width: 300px;       /* ✅ plus large */
+  font-size: 14px;    /* ✅ plus lisible */
+}
+
+#suggestions {
+  background: white;
+  width: 300px;
+  border: 1px solid #ccc;
+  max-height: 200px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+
+#suggestions div {
+  padding: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+#suggestions div:hover {
+  background: #f0f0f0;
+}
+
+.leaflet-draw {
+  position: absolute !important;
+  top: 140px !important;   /* sous la search */
+  left: 15px !important;
+  transform: scale(1.2);  /* ✅ agrandi */
+}
+
+.leaflet-control-zoom {
+  transform: scale(1.3);
+  margin: 15px;
+}
+
+
+
+</style>
+
+<button id="btnValider"
+  style="
+    position:absolute;
+    top:640px;
+    left:15px;
+    z-index:1000;
+    background:#4CAF50;
+    font-size:16px;
+    border:none;
+    padding:12px 20px;   /* ✅ plus grand */    border-radius:6px;
+    font-weight:bold;
+    cursor:pointer;
+    color:white;
+  ">
+  ✔️ Valider la surface et lieu du projet
+</button>
+
+</head>
+
+<body>
+
+<div class="header">📍 Sélection du site photovoltaïque</div>
+
+<div class="search-box">
+  <input
+  id="searchInput" 
+  type="text" 
+  placeholder="Rechercher..." 
+  oninput="autoComplete()" 
+  autocomplete="off"
+>
+  <div id="suggestions"></div>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw/dist/leaflet.draw.css"/>
+``
+</div>
+
+<button id="btnDessiner"
+  style="
+    position:absolute;
+    top:140px;
+    left:15px;
+    z-index:1000;
+    background:#FECB00;
+    border:none;
+    padding:12px 20px;   /* ✅ plus grand */    border-radius:6px;
+    font-weight:bold;
+    font-size:16px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  ">
+  ✏️ Dessiner les surfaces
+</button>
+
+<!-- ✋ MODIFIER -->
+<button id="btnEdit"
+  style="
+    position:absolute;
+    top:200px;
+    left:15px;
+    z-index:1000;
+    background:#FECB00;
+    font-size:16px;
+    border:none;
+    padding:12px 20px;   /* ✅ plus grand */    border-radius:6px;
+    font-weight:bold;
+    cursor:pointer;
+  ">
+  🔧 Modifier
+
+</button>
+
+<!-- 🗑 SUPPRIMER -->
+<button id="btnDelete"
+  style="
+    position:absolute;
+    top:260px;
+    left:15px;
+    z-index:1000;
+    background:#FECB00;
+    font-size:16px;
+    border:none;
+    padding:12px 20px;   /* ✅ plus grand */    border-radius:6px;
+    font-weight:bold;
+    cursor:pointer;
+  ">
+  🗑 Supprimer
+</button>
+<div id="map"></div>
+
+
+<button id="btnApply"
+  style="
+    position:absolute;
+    top:230px;
+    left:170px;
+    z-index:1000;
+    background:#4CAF50;
+    font-size:16px;
+    border:none;
+    padding:12px 20px;   /* ✅ plus grand */    border-radius:6px;
+    font-weight:bold;
+    cursor:pointer;
+    color:white;
+  ">
+  ✔ Appliquer
+</button>
+
+<button id="btnOrientation"
+  style="
+    position:absolute;
+    top:140px;
+    right:20px;   /* ✅ à droite comme tu voulais */
+    z-index:1000;
+    background:#005bbb;
+    color:white;
+    padding:12px 20px;
+    font-size:16px;
+    border-radius:6px;
+    border:none;
+    font-weight:bold;
+    cursor:pointer;
+  ">
+  📐 Orientation
+</button>
+
+
+<div id="instructionBox">
+  
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-draw/dist/leaflet.draw"></script>
+<script src="https://unpkg.com/leaflet-geometryutil"></script>
+<script src="https://unpkg.com/@turf/turf/turf.min.js"></script>
+
+
+<script>
+
+let surfacesDessinees = [];
+let modeAttribution = false;
+let etapeAttribution = 1; // 1 = versant 1, 2 = versant 2
+let surfacesV1 = [];
+let surfacesV2 = [];
+let modeOrientation = false;
+let point1 = null;
+let orientationLayer = null;
+let markerStart = null;
+let markerEnd = null;
+let orientationLabel = null;
+let orientations = [];
+let orientationToDelete = null;
+let orientationsV1 = [];
+let orientationsV2 = [];
+let surfacesToDelete = [];
+let modeDraw = false;
+let modeEdit = false;
+let modeDeleteSurface = false;
+let drawHandler;
+
+
+
+function resetModes(){
+
+  modeDraw = false;
+  modeEdit = false;
+  modeDeleteSurface = false;
+  modeDeleteOrientation = false;
+  modeOrientation = false;
+
+  // ✅ STOP outils Leaflet
+  if(drawHandler){
+    drawHandler.disable();
+  }
+
+  if(editHandler){
+    editHandler.disable();
+  }
+
+  // ✅ 🔥 RESET SUPPRESSION SURFACES
+  surfacesToDelete.forEach(layer => {
+    layer.toDelete = false;
+    layer.setStyle({color:"#FECB00", weight:2});
+  });
+
+  surfacesToDelete = [];
+
+  // ✅ 🔥 RESET SUPPRESSION ORIENTATION
+  if(orientationToDelete){
+    orientationToDelete.line.setStyle({color:"red"});
+    orientationToDelete = null;
+  }
+
+  // ✅ ANNULER les modifications non appliquées
+if(editHandler){
+  try {
+    editHandler.revertLayers(); // 🔥 clé du fix
+  } catch(e){
+    console.log("pas de modif à revert");
+  }
+}
+
+}
+
+
+
+function setInstruction(
+  main,
+  sub = "",
+  color = "rgba(0,0,0,0.7)",
+  duration = 3000,
+  autoReset = true
+){
+
+  const box = document.getElementById("instructionBox");
+
+  box.style.background = color;
+
+  box.innerHTML = `
+    <div style="font-size:16px; font-weight:bold;">${main}</div>
+    <div style="font-size:13px; opacity:0.9;">${sub}</div>
+  `;
+
+  // ✅ annule l'ancien timer
+  clearTimeout(box.timer);
+
+  // ✅ seulement si autoReset = true
+  if(autoReset){
+    box.timer = setTimeout(() => {
+      box.innerHTML = `
+        <div style="font-size:13px; opacity:0.9;">
+          Dessinez ou sélectionnez une surface
+        </div>
+      `;
+      box.style.background = "rgba(0,0,0,0.7)";
+    }, duration);
+  }
+}
+
+
+
+
+
+document.getElementById("btnDessiner").addEventListener("click", () => {
+
+  setInstruction(
+    "Mode dessin actif",
+    "Dessinez une surface sur la carte",
+    "#005bbb",
+    3000,
+    false
+  );
+
+});
+
+
+document.getElementById("btnEdit").addEventListener("click", () => {
+
+setInstruction(
+    "Mode modification actif",
+    "Déplacez les points puis cliquez sur Appliquer",
+    "#f0ad4e",
+    3000,
+    false
+  );
+
+});
+
+
+
+
+
+// ✅ Carte
+const map = L.map('map', {
+  zoomControl: false
+}).setView([46.5, 2.5], 6);
+
+// ✅ repositionnement
+L.control.zoom({
+  position: 'bottomright'
+}).addTo(map);
+
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 19
+}).addTo(map);
+
+let marker;
+
+// ✅ Fonction zoom
+function zoomTo(lat, lon, name){
+
+  map.setView([lat, lon], 19);
+
+  if(marker){
+    map.removeLayer(marker);
+  }
+
+  marker = L.marker([lat, lon])
+    .addTo(map)
+    .bindPopup(name)
+    .openPopup();
+}
+
+// ✅ AUTOCOMPLETE FIABLE (Photon ✅)
+let timer;
+
+function autoComplete(){
+
+  clearTimeout(timer);
+
+  timer = setTimeout(async () => {
+
+    const query = document.getElementById("searchInput").value;
+
+    if(query.length < 3){
+      document.getElementById("suggestions").innerHTML = "";
+      return;
+    }
+
+    const url = `https://photon.komoot.io/api/?q=${query}&limit=5`;
+
+    const res = await fetch(url);
+    const data = await res.json();
+
+    const suggestionsDiv = document.getElementById("suggestions");
+    suggestionsDiv.innerHTML = "";
+
+    data.features.forEach(place => {
+
+      const props = place.properties;
+
+      let name = props.name || "";
+      if(props.city) name += ", " + props.city;
+      if(props.country) name += ", " + props.country;
+
+      const lat = place.geometry.coordinates[1];
+      const lon = place.geometry.coordinates[0];
+
+      const div = document.createElement("div");
+      div.textContent = name;
+
+      div.onclick = () => {
+        document.getElementById("searchInput").value = name;
+        suggestionsDiv.innerHTML = "";
+        zoomTo(lat, lon, name);
+      };
+
+      suggestionsDiv.appendChild(div);
+    });
+
+  }, 300);
+}
+
+
+// ✅ couche pour stocker les dessins
+const drawnItems = new L.FeatureGroup();
+map.addLayer(drawnItems);
+
+
+
+// ✅ PERSONNALISATION SANS CASSER LE RESTE
+L.drawLocal.draw.handlers.polygon.tooltip.start = "Cliquez pour commencer à dessiner";
+L.drawLocal.draw.handlers.polygon.tooltip.cont = "Continuez à tracer la surface";
+L.drawLocal.draw.handlers.polygon.tooltip.end = "Cliquez sur le premier point pour terminer";
+
+L.drawLocal.edit.handlers.edit.tooltip = "Déplacez les points pour modifier";
+L.drawLocal.edit.handlers.edit.tooltip = "Cliquez sur appliquer pour confirmer";
+
+L.drawLocal.edit.handlers.remove.tooltip.text = "Cliquez sur une surface pour supprimer";
+L.drawLocal.edit.handlers.remove.tooltip.subtext = "Cliquez sur appliquer pour confirmer";
+
+
+
+
+// ✅ outils de dessin
+const drawControl = new L.Control.Draw({
+  draw: {
+    polygon: true,
+    rectangle: false,
+    polyline: false,
+    circle: false,
+    marker: false,
+    circlemarker: false
+  },
+  edit: {
+    featureGroup: drawnItems
+  }
+});
+
+map.addControl(drawControl);
+
+
+// ✅ LOGIQUE DESSIN + INTERACTION
+map.on(L.Draw.Event.CREATED, function (e) {
+
+  const layer = e.layer;
+  drawnItems.addLayer(layer);
+
+  if (e.layerType === 'polygon') {
+
+    const area = L.GeometryUtil.geodesicArea(layer.getLatLngs()[0]);
+    const surface = Math.round(area);
+
+    layer.surface = surface;
+
+    // ✅ couleur par défaut
+    layer.setStyle({
+      color: "#FECB00",
+      weight: 2,
+      fillOpacity: 0.2
+    });
+
+   const center = getPolygonCenter(layer);
+
+
+    const label = L.marker(center, {
+      icon: L.divIcon({
+        className: 'surface-label',
+        html: surface + " m²",
+        iconSize: [0, 0]
+      })
+    }).addTo(map);
+
+
+    layer.label = label;
+
+
+
+    // ✅ stockage
+    surfacesDessinees.push(layer);
+
+    // ✅ hover
+    layer.on("mouseover", function(){
+      this.openPopup();
+    });
+
+    // ✅ clic = changer de versant (couleur)
+    layer.on("click", function(){
+
+
+              // ✅ MODE SUPPRESSION SURFACE
+          if(modeDeleteSurface){
+
+            if(layer.toDelete){
+
+              layer.toDelete = false;
+              layer.setStyle({color:"#FECB00", weight:2});
+
+              surfacesToDelete = surfacesToDelete.filter(l => l !== layer);
+
+              setInstruction("Surface retirée");
+
+            } else {
+
+              layer.toDelete = true;
+              layer.setStyle({color:"#d9534f", weight:4});
+
+              surfacesToDelete.push(layer);
+
+              setInstruction(
+                "Surface sélectionnée",
+                "Cliquez sur Appliquer pour supprimer",
+                "#d9534f",
+                3000,
+                false
+              );
+            }
+
+            return; // ✅ BLOQUE tout le reste
+          }
+        ``
+
+      const mode2 = localStorage.getItem("modeDeuxVersants");
+
+      // ✅ MODE SIMPLE
+      if(mode2 !== "true"){
+
+        if(layer.selected){
+
+          layer.selected = false;
+          layer.setStyle({color: "#FECB00", weight:2});
+          surfacesV1 = surfacesV1.filter(l => l !== layer);
+
+          // 🔥 ✅ MESSAGE DE DESELECTION
+          setInstruction(
+            "Surface désélectionnée",
+            "Sélectionnez d'autres surfaces ou cliquez sur Valider",
+            "#999"
+          );
+
+        } else {
+
+          layer.selected = true;
+          surfacesV1.push(layer);
+
+          layer.setStyle({color: "#ff8c00", weight:4});
+
+          // 🔥 ✅ MESSAGE DE SELECTION
+          setInstruction(
+            "Surface sélectionnée",
+            "Cliquez sur Valider pour envoyer les données",
+            "#005bbb"
+          );
+
+        }
+
+      }
+
+      // ✅ MODE 2 VERSANTS
+      else {
+
+        const choix = prompt("Versant ? 1 ou 2");
+
+        if(!choix) return;
+
+        surfacesV1 = surfacesV1.filter(l => l !== layer);
+        surfacesV2 = surfacesV2.filter(l => l !== layer);
+
+        if(choix === "1"){
+          surfacesV1.push(layer);
+          layer.setStyle({color:"#ff8c00", weight:4});
+
+          setInstruction(
+            "Surface ajoutée au versant 1",
+            "Cliquez sur Valider pour continuer",
+            "#f0ad4e"
+          );
+        }
+
+        if(choix === "2"){
+          surfacesV2.push(layer);
+          layer.setStyle({color:"#007BFF", weight:4});
+
+          setInstruction(
+            "Surface ajoutée au versant 2",
+            "Cliquez sur Valider pour continuer",
+            "#007BFF"
+          );
+        }
+      }
+
+    });
+  }
+});
+
+
+
+map.on(L.Draw.Event.DELETED, function (e) {
+
+  e.layers.eachLayer(function(layer){
+
+    // ✅ supprimer le label associé
+    if(layer.label){
+      map.removeLayer(layer.label);
+    }
+
+    // ✅ retirer du tableau
+    surfacesDessinees = surfacesDessinees.filter(l => l !== layer);
+
+    // ✅ retirer des sélections
+    surfacesV1 = surfacesV1.filter(l => l !== layer);
+    surfacesV2 = surfacesV2.filter(l => l !== layer);
+
+  });
+
+});
+``
+
+
+
+
+map.on('draw:edited', function (e) {
+
+  e.layers.eachLayer(function(layer){
+
+    // ✅ recalcul surface
+    const area = L.GeometryUtil.geodesicArea(layer.getLatLngs()[0]);
+    const surface = Math.round(area);
+
+    layer.surface = surface;
+
+    // ✅ SUPPRIMER ancien label
+    if(layer.label){
+      map.removeLayer(layer.label);
+    }
+
+    // ✅ recréer label
+    const center = getPolygonCenter(layer);
+
+
+    const label = L.marker(center, {
+      icon: L.divIcon({
+        className: 'surface-label',
+        html: surface + " m²",
+        iconSize: [0, 0]
+      })
+    }).addTo(map);
+
+    layer.label = label;
+
+  });
+
+});
+
+
+
+map.on('draw:deleted', function (e) {
+
+  e.layers.eachLayer(function(layer){
+
+    // ✅ supprimer label
+    if(layer.label){
+      map.removeLayer(layer.label);
+    }
+
+    // ✅ supprimer des tableaux
+    surfacesDessinees = surfacesDessinees.filter(l => l !== layer);
+    surfacesV1 = surfacesV1.filter(l => l !== layer);
+    surfacesV2 = surfacesV2.filter(l => l !== layer);
+
+  });
+
+});
+
+
+
+
+
+
+
+
+
+document.getElementById("btnValider").addEventListener("click", async () => {
+
+  const mode2 = localStorage.getItem("modeDeuxVersants");
+
+  let total = 0;
+  let v1 = 0;
+  let v2 = 0;
+
+  surfacesV1.forEach(l => {
+    total += l.surface;
+    v1 += l.surface;
+  });
+
+  surfacesV2.forEach(l => {
+    v2 += l.surface;
+  });
+
+  const ref = surfacesV1[0] || surfacesV2[0];
+
+  // ✅ SURFACE OPTIONNELLE
+  if(!ref && orientationsV1.length === 0 && orientationsV2.length === 0){
+
+    setInstruction(
+      "❌ Aucune donnée sélectionnée",
+      "Sélectionnez au moins une surface ou orientation",
+      "#d9534f"
+    );
+
+    return;
+  }
+
+
+  let latlng;
+
+  if(ref){
+    latlng = ref.getLatLngs()[0][0];
+  }
+  
+  ``
+
+  const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latlng.lat}&lon=${latlng.lng}&format=json`);
+  const data = await res.json();
+
+  let region = data.address?.state || "";
+
+  if(mode2 === "true"){
+    localStorage.setItem("surfaceToit1", v1);
+    localStorage.setItem("surfaceToit2", v2);
+  } else {
+    localStorage.setItem("surfaceToit", total);
+  }
+
+  localStorage.setItem("regionCarte", region);
+
+  setInstruction(
+    "✔️ Surfaces enregistrées",
+    "Les données ont été envoyées dans l'étude",
+    "#4CAF50"
+  );
+
+  // 🔥 ✅ RESET VISUEL (IMPORTANT)
+  surfacesDessinees.forEach(layer => {
+    layer.selected = false;
+
+    layer.setStyle({
+      color: "#FECB00",
+      weight: 2
+    });
+  });
+
+  // ✅ vider les sélections
+  surfacesV1 = [];
+  surfacesV2 = [];
+
+  console.log("🔄 Réinitialisation des surfaces");
+
+
+
+  if(
+  orientationsV1.length === 0 &&
+  orientationsV2.length === 0
+){
+
+  setInstruction(
+    "❌ Aucune orientation sélectionnée",
+    "Sélectionnez au moins une orientation",
+    "#d9534f"
+  );
+
+  return;
+}
+
+if(mode2 === "true"){
+
+  localStorage.setItem(
+    "orientationToit1",
+    JSON.stringify(orientationsV1)
+  );
+
+  localStorage.setItem(
+    "orientationToit2",
+    JSON.stringify(orientationsV2)
+  );
+
+} else {
+
+  localStorage.setItem(
+    "orientationToit",
+    JSON.stringify(orientationsV1)
+  );
+}
+
+// ✅ reset orientations
+orientations.forEach(o => {
+  if(o.line){
+    o.line.selected = false;
+    o.line.setStyle({color:"red"});
+  }
+});
+
+orientationsV1 = [];
+orientationsV2 = [];
+
+
+
+});
+
+
+
+document.getElementById("btnDessiner").addEventListener("click", () => {
+
+  resetModes();
+  modeDraw = true;
+
+  drawHandler = new L.Draw.Polygon(map, drawControl.options.draw.polygon);
+  drawHandler.enable();
+
+});
+
+
+
+
+
+
+
+let editHandler;
+
+document.getElementById("btnEdit").addEventListener("click", () => {
+
+  resetModes();
+  modeEdit = true;
+
+  editHandler = new L.EditToolbar.Edit(map, {
+    featureGroup: drawnItems
+  });
+
+  editHandler.enable();
+
+});
+
+
+``
+
+
+
+
+let deleteHandler;
+let modeDeleteOrientation = false;
+
+document.getElementById("btnDelete").addEventListener("click", () => {
+
+  resetModes(); // ✅ IMPORTANT
+  modeDeleteSurface = true;
+  modeDeleteOrientation = true;
+
+  setInstruction(
+    "Mode suppression actif",
+    "Cliquez pour sélectionner puis Appliquer",
+    "#d9534f",
+    3000,
+    false
+  );
+
+});
+
+
+
+
+
+document.getElementById("btnApply").addEventListener("click", () => {
+
+  // ✅ suppression surfaces
+  if(surfacesToDelete.length > 0){
+
+    surfacesToDelete.forEach(layer => {
+
+      if(layer.label){
+        map.removeLayer(layer.label);
+      }
+
+      drawnItems.removeLayer(layer);
+
+      surfacesDessinees = surfacesDessinees.filter(l => l !== layer);
+      surfacesV1 = surfacesV1.filter(l => l !== layer);
+      surfacesV2 = surfacesV2.filter(l => l !== layer);
+
+    });
+
+    setInstruction(
+      "Surface supprimée",
+      "",
+      "#d9534f"
+    );
+
+    surfacesToDelete = [];
+    modeDeleteSurface = false; // ✅ IMPORTAN
+
+    return;
+  }
+  ``
+
+  if(editHandler){
+    editHandler.save();
+    editHandler.disable();
+  }
+
+  if(deleteHandler){
+  try{
+    deleteHandler.save();
+  } catch(e){
+    console.log("⚠️ deleteHandler ignoré pour orientations");
+  }
+
+  deleteHandler.disable();
+  }
+``
+
+ // ✅ priorité aux orientations
+if(orientationToDelete){
+
+  map.removeLayer(orientationToDelete.line);
+  map.removeLayer(orientationToDelete.label);
+
+  if(orientationToDelete.markerEnd){
+    map.removeLayer(orientationToDelete.markerEnd);
+  }
+
+  if(orientationToDelete.markerStart){
+    map.removeLayer(orientationToDelete.markerStart);
+  }
+
+  orientations = orientations.filter(o => o !== orientationToDelete);
+
+  orientationToDelete = null;
+
+  setInstruction(
+    "Orientation supprimée",
+    "",
+    "#d9534f"
+  );
+
+  return; // ✅ IMPORTANT → empêche Leaflet de bug
+}
+
+
+// ✅ remettre les surfaces en état normal
+surfacesDessinees.forEach(layer => {
+  if(!layer.selected){
+    layer.setStyle({color:"#FECB00", weight:2});
+  }
+});
+
+// ✅ remettre orientations normales
+orientations.forEach(o => {
+  if(o.line){
+    o.line.setStyle({color:"red"});
+  }
+});
+
+// ✅ RESET GLOBAL DES MODES
+modeDeleteSurface = false;
+modeDeleteOrientation = false;
+
+// ✅ sécurité visuelle (optionnel mais propre)
+surfacesToDelete = [];
+orientationToDelete = null;
+``
+
+
+});
+
+
+
+
+function getPolygonCenter(layer){
+
+  const latlngs = layer.getLatLngs()[0];
+
+  let minLat = 999, maxLat = -999;
+  let minLng = 999, maxLng = -999;
+
+  latlngs.forEach(p => {
+    if(p.lat < minLat) minLat = p.lat;
+    if(p.lat > maxLat) maxLat = p.lat;
+    if(p.lng < minLng) minLng = p.lng;
+    if(p.lng > maxLng) maxLng = p.lng;
+  });
+
+  // ✅ centre global
+  const center = L.latLng(
+    (minLat + maxLat) / 2,
+    (minLng + maxLng) / 2
+  );
+
+  return center;
+}
+
+
+
+
+
+
+function calculAngle(p1, p2){
+
+  const dx = p2.lng - p1.lng;
+  const dy = p2.lat - p1.lat;
+
+  let angle = Math.atan2(dx, dy) * (180 / Math.PI);
+
+  if(angle < 0) angle += 360;
+
+  return angle;
+}
+
+
+function getOrientation(angle){
+
+  const directions = [
+    {name:"Nord", min:337.5, max:360},
+    {name:"Nord", min:0, max:22.5},
+    {name:"Nord-Est", min:22.5, max:67.5},
+    {name:"Est", min:67.5, max:112.5},
+    {name:"Sud-Est", min:112.5, max:157.5},
+    {name:"Sud", min:157.5, max:202.5},
+    {name:"Sud-Ouest", min:202.5, max:247.5},
+    {name:"Ouest", min:247.5, max:292.5},
+    {name:"Nord-Ouest", min:292.5, max:337.5},
+  ];
+
+  return directions.find(d => angle >= d.min && angle < d.max)?.name;
+}
+
+
+document.getElementById("btnOrientation").addEventListener("click", () => {
+
+  resetModes(); // ✅ IMPORTANT
+  modeOrientation = true;
+
+  point1 = null;
+
+  if(markerStart){
+    map.removeLayer(markerStart);
+    markerStart = null;
+  }
+
+  setInstruction(
+    "Sélectionnez le point de départ",
+    "Puis cliquez sur la direction",
+    "#005bbb",
+    3000,
+    false
+  );
+
+});
+
+
+map.on("click", function(e){
+
+  if(!modeOrientation) return;
+
+  // ✅ PREMIER POINT
+  if(!point1){
+
+    point1 = e.latlng;
+
+    // 🔴 supprimer ancien affichage
+    if(orientationLayer) map.removeLayer(orientationLayer);
+    if(markerStart) map.removeLayer(markerStart);
+    if(markerEnd) map.removeLayer(markerEnd);
+    if(orientationLabel) map.removeLayer(orientationLabel);
+
+    // ✅ point de départ
+    markerStart = L.circleMarker(point1, {
+      radius: 6,
+      color: "black",
+      fillColor: "white",
+      fillOpacity: 1
+    }).addTo(map);
+
+    setInstruction(
+      "Point de départ sélectionné",
+      "Cliquez sur la direction",
+      "#005bbb",
+      3000,
+      false
+    );
+  }
+
+  // ✅ SECOND POINT
+ // ✅ SECOND POINT
+    // ✅ SECOND POINT
+    else {
+
+      const point2 = e.latlng;
+
+      const angle = calculAngle(point1, point2);
+      const direction = getOrientation(angle);
+
+      // ✅ ligne
+      const line = L.polyline([point1, point2], {
+        color: "red",
+        weight: 3
+      }).addTo(map);
+
+      // ✅ point arrivée
+      const markerEnd = L.circleMarker(point2, {
+        radius: 6,
+        color: "red",
+        fillColor: "red",
+        fillOpacity: 1
+      }).addTo(map);
+
+      // ✅ centre label
+      const centerOrientation = L.latLng(
+        (point1.lat + point2.lat)/2,
+        (point1.lng + point2.lng)/2
+      );
+
+      const label = L.marker(centerOrientation, {
+        icon: L.divIcon({
+          className: 'surface-label',
+          html: `<b>Orientation ${orientations.length+1} : ${direction} (${Math.round(angle)}°)</b>`,
+          iconSize: [0,0]
+        })
+      }).addTo(map);
+
+      // ✅ stockage
+      orientations.push({
+      angle: Math.round(angle),
+      direction: direction,
+      line: line,
+      label: label,
+      markerEnd: markerEnd,     // ✅ AJOUT IMPORTANT
+      markerStart: markerStart  // ✅ BONUS (propre)
+    });
+
+    line.on("click", function(){
+
+    const mode2 = localStorage.getItem("modeDeuxVersants");
+
+    // ✅ TOGGLE sélection
+    if(line.selected){
+
+      line.selected = false;
+      line.setStyle({color: "red"});
+
+      orientationsV1 = orientationsV1.filter(o => o.line !== line);
+      orientationsV2 = orientationsV2.filter(o => o.line !== line);
+
+      setInstruction("Orientation désélectionnée");
+
+      return;
+    }
+
+    line.selected = true;
+
+    // ✅ MODE SIMPLE
+    if(mode2 !== "true"){
+
+      orientationsV1.push({
+      angle: Math.round(angle),
+      direction: direction
+    });
+
+      line.setStyle({color: "#ff8c00"});
+
+      setInstruction(
+        "Orientation sélectionnée",
+        "Cliquez sur Valider",
+        "#005bbb"
+      );
+
+    }
+
+    // ✅ MODE 2 VERSANTS
+    else {
+
+      const choix = prompt("Versant ? 1 ou 2");
+
+      if(choix === "1"){
+       orientationsV1.push({
+        angle: Math.round(angle),
+        direction: direction
+      });
+        line.setStyle({color:"#ff8c00"});
+      }
+
+      if(choix === "2"){
+        orientationsV2.push({
+        angle: Math.round(angle),
+        direction: direction
+      });
+
+        line.setStyle({color:"#007BFF"});
+      }
+
+      setInstruction(
+        "Orientation attribuée",
+        "Cliquez sur Valider",
+        "#005bbb"
+      );
+    }
+
+  });
+
+      // ✅ message
+      setInstruction(
+        `Orientation ${orientations.length}`,
+        `${direction} (${Math.round(angle)}°)`,
+        "#4CAF50"
+      );
+
+      // ✅ 🔥 CORRECTION IMPORTANTE
+      if(markerStart){
+        map.removeLayer(markerStart); // Supprime le point de départ
+        markerStart = null;
+      }
+
+      modeOrientation = false; // coupe le mode
+      point1 = null;          // reset complet
+
+    }    
+
+    });
+
+
+
+
+map.on("click", function(e){
+
+  if(modeDeleteOrientation){
+
+  orientationToDelete = null; // reset
+
+  orientations.forEach((o) => {
+
+    if(o.line.getBounds().contains(e.latlng)){
+
+      // ✅ reset visuel
+      orientations.forEach(o2 => {
+        o2.line.setStyle({color:"red"});
+      });
+
+      // ✅ sélection
+      o.line.setStyle({color:"orange"});
+
+      orientationToDelete = o;
+
+      console.log("✅ orientation sélectionnée", o); // ✅ DEBUG IMPORTANT
+
+      setInstruction(
+        "Orientation sélectionnée",
+        "Cliquez sur Appliquer pour supprimer",
+        "#d9534f",
+        3000,
+        false
+      );
+
+    }
+
+  });
+
+}
+
+});
+
+
+
+
+</script>
+
+
+</body>
+</html>
