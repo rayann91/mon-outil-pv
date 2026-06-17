@@ -1,0 +1,92 @@
+/**********************************************
+ * BORDURES ÉPAISSES POUR BLOCS (ligne 1)
+ **********************************************/
+#blockRow th {
+  border: 3px solid black !important;
+  background-color: #FECB00 !important; /* Jaune Eneria */
+}
+
+/**********************************************
+ * BORDURES ÉPAISSES POUR EN-TÊTES (ligne 2)
+ **********************************************/
+#headerRow th {
+  border: 3px solid black !important;
+  background-color: #FECB00 !important; /* Jaune Eneria */
+  font-weight: bold !important;
+}
+
+/**********************************************
+ * BORDURES FINES POUR LES DONNÉES (lignes 3+)
+ **********************************************/
+#tableInstallations td {
+  border: 1px solid black !important;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+
+  background:
+    linear-gradient(
+      rgba(254, 203, 0, 0.35),
+      rgba(254, 203, 0, 0.35)
+    ),
+    url("images/fond-pv.png");
+
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+
+
+
+.top-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+
+  padding: 10px 20px;
+  background-color: #FECB00; /* jaune Eneria */
+  border-bottom: 4px solid black;
+}
+
+.page-title {
+  margin: 0;
+  text-align: center;
+  font-size: 18px;   /* ✅ PAS trop grand */
+  font-weight: bold;
+}
+
+.header-spacer {
+  width: 28px; /* même largeur que le logo pour équilibrer */
+}
+
+
+.separator {
+  border: none;
+  height: 15px;
+  background-color: #003A8F; /* bleu Monnoyeur */
+  margin: 0;
+}
+
+.search-bar {
+  padding: 10px 20px;
+}
+
+.search-bar input {
+  padding: 6px 10px;
+  width: 300px;
+  border: 1px solid black;
+  border-radius: 4px;
+}
+
+.page-padding {
+  padding: 20px;
+}
+
+.logo {
+  height: 28px !important;
+  max-height: 28px !important;
+  width: auto !important;
+}
